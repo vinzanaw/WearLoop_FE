@@ -4,7 +4,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 class ApiServices {
   static const String _baseUrl = "https://wear-loop-be-system-6fw1zxmvm-nz15.vercel.app/api/v1";
-  static const String _bypassSecret = "AgEtlhJZJAvBKVubu0UbIXsk0oODvzx4";
 
   static const String _tokenKey = "token";
   static const String _userIdKey = "user_id";
@@ -69,7 +68,6 @@ class ApiServices {
     return {
       "Content-Type": "application/json",
       "Accept": "application/json",
-      "x-vercel-protection-bypass": _bypassSecret,
       if (token != null) "Authorization": "Bearer $token",
     };
   }
@@ -181,7 +179,6 @@ class ApiServices {
 
     request.headers.addAll({
       "Accept": "application/json",
-      "x-vercel-protection-bypass": _bypassSecret,
       if (token != null) "Authorization": "Bearer $token",
     });
 
@@ -241,7 +238,6 @@ class ApiServices {
 
     request.headers.addAll({
       "Accept": "application/json",
-      "x-vercel-protection-bypass": _bypassSecret,
       if (token != null) "Authorization": "Bearer $token",
     });
 
