@@ -18,7 +18,7 @@ class _AddProductPageState extends State<AddProductPage> {
 
   final nameController = TextEditingController();
   final priceController = TextEditingController();
-  final stockController = TextEditingController(text: '1');
+  final stockController = TextEditingController(text: '1'); // Default '1'
   final descriptionController = TextEditingController();
   final noteController = TextEditingController();
 
@@ -109,7 +109,6 @@ class _AddProductPageState extends State<AddProductPage> {
 
     if (nameController.text.trim().isEmpty ||
         priceController.text.trim().isEmpty ||
-        stockController.text.trim().isEmpty ||
         descriptionController.text.trim().isEmpty ||
         noteController.text.trim().isEmpty ||
         selectedCategory == null ||
@@ -129,13 +128,6 @@ class _AddProductPageState extends State<AddProductPage> {
     if (price == null || price <= 0) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Harga harus lebih dari 0')),
-      );
-      return;
-    }
-
-    if (stock == null || stock < 0) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Stok tidak boleh minus')),
       );
       return;
     }
@@ -297,12 +289,16 @@ class _AddProductPageState extends State<AddProductPage> {
             keyboardType: TextInputType.number,
           ),
           const SizedBox(height: 15),
+          
+          // --- STOK DIKUNCI DI SINI ---
           inputField(
             label: 'Stok',
-            hint: 'Contoh: 1',
+            hint: '1',
             controller: stockController,
-            keyboardType: TextInputType.number,
+            readOnly: true, // Membuat kolom tidak bisa diklik/diketik
           ),
+          // -----------------------------
+
           const SizedBox(height: 15),
           inputField(
             label: 'Deskripsi Produk',
@@ -416,12 +412,14 @@ class _AddProductPageState extends State<AddProductPage> {
     );
   }
 
+  // --- FUNGSI INPUT FIELD DENGAN PARAMETER READONLY ---
   Widget inputField({
     required String label,
     required String hint,
     required TextEditingController controller,
     int maxLines = 1,
     TextInputType keyboardType = TextInputType.text,
+    bool readOnly = false, // Parameter baru
   }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -439,7 +437,13 @@ class _AddProductPageState extends State<AddProductPage> {
           controller: controller,
           maxLines: maxLines,
           keyboardType: keyboardType,
-          decoration: inputDecoration(hint),
+          readOnly: readOnly, // Terapkan parameter
+          style: TextStyle(
+            color: readOnly ? Colors.grey[600] : Colors.black87, // Warna teks agak pudar jika dikunci
+          ),
+          decoration: inputDecoration(hint).copyWith(
+            fillColor: readOnly ? Colors.grey[200] : const Color(0xFFF8F6F5), // Warna background agak abu-abu
+          ),
         ),
       ],
     );

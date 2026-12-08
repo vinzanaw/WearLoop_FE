@@ -393,18 +393,9 @@ class _ProfilePenjualState extends State<ProfilePenjual> {
                       address,
                     ),
                     const SizedBox(height: 24),
-                    _buildActionButton(
-                      icon: Icons.shopping_bag_outlined,
-                      title: 'My Orders',
-                      onTap: () {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text('My Orders belum dibuat.'),
-                          ),
-                        );
-                      },
-                    ),
-                    const SizedBox(height: 12),
+                    
+                    // --- TOMBOL MY ORDERS SUDAH DIHAPUS DI SINI ---
+                    
                     _buildActionButton(
                       icon: Icons.assignment_outlined,
                       title: 'Report History',
@@ -442,8 +433,6 @@ class _ProfilePenjualState extends State<ProfilePenjual> {
   ) {
     return Container(
       width: double.infinity,
-      // PERUBAHAN ADA DI SINI: 
-      // Padding atas diubah dari 5 menjadi 35 agar tidak terlalu mepet ke atas
       padding: const EdgeInsets.fromLTRB(20, 35, 20, 32),
       decoration: const BoxDecoration(
         color: cocoaRose,

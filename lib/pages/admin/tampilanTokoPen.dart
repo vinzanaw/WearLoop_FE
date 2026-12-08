@@ -1,5 +1,5 @@
+import 'package:fe/pages/admin/detailProducts.dart';
 import 'package:flutter/material.dart';
-import 'package:fe/pages/pembeli/detailProducts.dart';
 import '../../service/api.dart';
 
 class TampilanToko extends StatefulWidget {
@@ -83,7 +83,6 @@ class _TampilanTokoState extends State<TampilanToko> {
       if (selectedCategory == 'Semua Kategori') {
         return true;
       }
-
       return _getCategoryName(product) == selectedCategory;
     }).toList();
 
@@ -117,7 +116,7 @@ class _TampilanTokoState extends State<TampilanToko> {
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (context) => DetailProducts(product: product),
+        builder: (context) => DetailProductsAdmin(product: product),
       ),
     );
   }
@@ -355,6 +354,9 @@ class _TampilanTokoState extends State<TampilanToko> {
     final description = product['description']?.toString() ?? '-';
     final categoryName = _getCategoryName(product);
 
+    final stock = int.tryParse(product['stock']?.toString() ?? '0') ?? 0;
+    final isSoldOut = stock <= 0 || product['status'] == 'Habis';
+
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
@@ -373,31 +375,59 @@ class _TampilanTokoState extends State<TampilanToko> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Expanded(
-            child: Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(8),
-              color: Colors.white,
-              child: image.isEmpty
-                  ? const Center(
-                      child: Icon(
-                        Icons.image_not_supported,
-                        color: silverveil,
-                        size: 35,
-                      ),
-                    )
-                  : Image.network(
-                      image,
-                      fit: BoxFit.contain,
-                      errorBuilder: (_, __, ___) {
-                        return const Center(
+            child: Stack(
+              children: [
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(8),
+                  color: Colors.white,
+                  child: image.isEmpty
+                      ? const Center(
                           child: Icon(
                             Icons.image_not_supported,
                             color: silverveil,
                             size: 35,
                           ),
-                        );
-                      },
+                        )
+                      : Image.network(
+                          image,
+                          fit: BoxFit.contain,
+                          // Redupkan gambar kalau sold out
+                          color: isSoldOut ? Colors.black.withOpacity(0.3) : null,
+                          colorBlendMode: isSoldOut ? BlendMode.darken : null,
+                          errorBuilder: (_, __, ___) {
+                            return const Center(
+                              child: Icon(
+                                Icons.image_not_supported,
+                                color: silverveil,
+                                size: 35,
+                              ),
+                            );
+                          },
+                        ),
+                ),
+                if (isSoldOut)
+                  Positioned.fill(
+                    child: Center(
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                        decoration: BoxDecoration(
+                          color: Colors.black.withOpacity(0.7),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: const Text(
+                          'SOLD OUT',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 12,
+                            letterSpacing: 1.2,
+                          ),
+                        ),
+                      ),
                     ),
+                  ),
+              ],
             ),
           ),
           Padding(
@@ -457,17 +487,18 @@ class _TampilanTokoState extends State<TampilanToko> {
                   child: ElevatedButton(
                     onPressed: () => _openProductDetail(product),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: cocoaRose,
+                      // Warna tombol berubah kalau sold out
+                      backgroundColor: isSoldOut ? silverveil : cocoaRose,
                       foregroundColor: Colors.white,
                       elevation: 0,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(10),
                       ),
                     ),
-                    child: const Text(
-                      'Checkout',
-                      style: TextStyle(
-                        fontSize: 12,
+                    child: Text(
+                      isSoldOut ? 'View Details (Habis)' : 'View Details',
+                      style: const TextStyle(
+                        fontSize: 11, // Dikecilin dikit biar muat teks panjang
                         fontWeight: FontWeight.bold,
                       ),
                     ),

@@ -80,6 +80,12 @@ class _TampilanTokoState extends State<TampilanToko> {
 
   List<dynamic> get _filteredProducts {
     final result = products.where((product) {
+      // --- PERUBAHAN: FILTER PRODUK HABIS ---
+      final stock = int.tryParse(product['stock']?.toString() ?? '0') ?? 0;
+      final isSoldOut = stock <= 0 || product['status'] == 'Habis';
+      
+      if (isSoldOut) return false; // Jangan tampilkan di etalase pembeli
+
       if (selectedCategory == 'Semua Kategori') {
         return true;
       }
@@ -221,9 +227,7 @@ class _TampilanTokoState extends State<TampilanToko> {
       return const Scaffold(
         backgroundColor: Colors.white,
         body: Center(
-          child: CircularProgressIndicator(
-            color: cocoaRose,
-          ),
+          child: CircularProgressIndicator(color: cocoaRose),
         ),
       );
     }

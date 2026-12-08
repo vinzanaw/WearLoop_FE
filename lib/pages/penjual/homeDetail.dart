@@ -63,7 +63,7 @@ class _DetailProductsHomePenjualState
     if (sellerId == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Informasi penjual tidak ditemukan'),
+          content: Text('Seller information not found'),
         ),
       );
       return;
@@ -98,7 +98,7 @@ class _DetailProductsHomePenjualState
           ],
         ),
       ),
-      bottomNavigationBar: _buildBottomBar(available),
+      bottomNavigationBar: _buildBottomBar(), // Panggil tanpa parameter available
     );
   }
 
@@ -199,6 +199,9 @@ class _DetailProductsHomePenjualState
     bool available,
     double originalPrice,
   ) {
+    // Ambil stok asli dari database
+    final stock = product['stock']?.toString() ?? '0';
+
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(25, 30, 25, 40),
@@ -277,7 +280,8 @@ class _DetailProductsHomePenjualState
             style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
           ),
           const SizedBox(height: 10),
-          _buildInfoRow('Stock', '1 item'),
+          // Pake variabel stock yang dinamis
+          _buildInfoRow('Stock', '$stock item'), 
           const SizedBox(height: 6),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -384,9 +388,8 @@ class _DetailProductsHomePenjualState
     );
   }
 
-  Widget _buildBottomBar(bool available) {
-    final bool canCheckout = available && !widget.isOwnProduct;
-
+  // --- BAGIAN INI YANG DIPERBAIKI ---
+  Widget _buildBottomBar() {
     return Container(
       padding: const EdgeInsets.fromLTRB(20, 14, 20, 20),
       decoration: BoxDecoration(
@@ -402,18 +405,10 @@ class _DetailProductsHomePenjualState
       child: SizedBox(
         height: 52,
         child: ElevatedButton(
-          onPressed: canCheckout
-              ? () {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Checkout feature will be connected later.'),
-                    ),
-                  );
-                }
-              : null,
+          onPressed: null, // Tombol SELALU MATI karena ini POV Penjual
           style: ElevatedButton.styleFrom(
             backgroundColor: cocoaRose,
-            disabledBackgroundColor: Colors.grey.shade300,
+            disabledBackgroundColor: Colors.grey.shade300, // Warna abu-abu saat mati
             foregroundColor: Colors.white,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(15),
@@ -423,9 +418,7 @@ class _DetailProductsHomePenjualState
           child: Text(
             widget.isOwnProduct
                 ? 'Your Product'
-                : available
-                    ? 'Checkout'
-                    : 'Sold Out',
+                : 'View Only (Seller Mode)', // Penjual gabisa checkout
             style: const TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.bold,

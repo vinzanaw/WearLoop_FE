@@ -56,7 +56,6 @@ class _HomePenjualState extends State<HomePenjual> {
       final ownProducts = _extractProducts(myData);
 
       final combinedProducts = List<dynamic>.from(publicProducts);
-
       for (final ownProduct in ownProducts) {
         final ownId = ownProduct['id']?.toString();
         final alreadyExists = combinedProducts.any(
@@ -67,29 +66,38 @@ class _HomePenjualState extends State<HomePenjual> {
         }
       }
 
-      String? sellerPhoto;
-      if (ownProducts.isNotEmpty) {
-        final photo = ownProducts.first['sellerImage'];
-        if (photo != null && photo.toString().trim().isNotEmpty) {
-          sellerPhoto = photo.toString();
-        }
-      }
-
       setState(() {
         categories = categoryData is List ? categoryData : [];
         allProducts = combinedProducts;
         myProducts = ownProducts;
-        if (sellerPhoto != null) {
-          profileImageUrl = sellerPhoto;
-        }
         isLoading = false;
       });
+
+      _fetchProfilePicture();
+
     } catch (e) {
       if (!mounted) return;
       setState(() => isLoading = false);
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Failed to load products: $e')),
+        SnackBar(content: Text('Failed to load data: $e')),
       );
+    }
+  }
+
+  Future<void> _fetchProfilePicture() async {
+    try {
+      final response = await ApiServices.get('/user/profile');
+      if (mounted && response != null && response is Map && response['success'] == true) {
+        final img = response['data']['imageUrl']?.toString();
+        if (img != null && img.isNotEmpty) {
+          setState(() => profileImageUrl = img);
+        }
+      }
+    } catch (e) {
+      final localData = await ApiServices.getUserData();
+      if (mounted && localData['imageUrl'] != null) {
+        setState(() => profileImageUrl = localData['imageUrl'].toString());
+      }
     }
   }
 
@@ -104,7 +112,7 @@ class _HomePenjualState extends State<HomePenjual> {
 
   void _changeTab(int index) {
     setState(() => selectedIndex = index);
-    if (index == 0 || index == 1) {
+    if (index == 0) {
       loadData(showLoading: false);
     }
   }
@@ -145,6 +153,7 @@ class _HomePenjualState extends State<HomePenjual> {
     )}';
   }
 
+  // --- INI BAGIAN YANG DIPERBAIKI ---
   List<dynamic> get filteredProducts {
     final categoryNames = [
       'All',
@@ -157,8 +166,11 @@ class _HomePenjualState extends State<HomePenjual> {
 
     return allProducts.where((product) {
       final status = product['status']?.toString().toLowerCase() ?? 'tersedia';
-      final isTersedia = status == 'tersedia';
-
+      final stock = int.tryParse(product['stock']?.toString() ?? '0') ?? 0;
+      
+      // CUMA TAMPILIN YANG TERSEDIA & STOK > 0
+      final isTersedia = status == 'tersedia' && stock > 0;
+      
       final name = product['name']?.toString().toLowerCase() ?? '';
       final category = getCategoryName(product).toLowerCase();
       final seller = getSellerName(product).toLowerCase();
@@ -305,7 +317,7 @@ class _HomePenjualState extends State<HomePenjual> {
             });
           },
           decoration: InputDecoration(
-            hintText: 'Search for clothes',
+            hintText: 'Search for clothes or stores...',
             hintStyle: const TextStyle(fontSize: 13, color: silverveil),
             prefixIcon: const Icon(Icons.search, color: silverveil, size: 20),
             suffixIcon: searchQuery.isNotEmpty
@@ -317,7 +329,7 @@ class _HomePenjualState extends State<HomePenjual> {
                   )
                 : null,
             border: InputBorder.none,
-            contentPadding: const EdgeInsets.symmetric(vertical: 13),
+            contentPadding: const EdgeInsets.symmetric(vertical: 15),
           ),
         ),
       ),
@@ -440,7 +452,7 @@ class _HomePenjualState extends State<HomePenjual> {
                   physics: const NeverScrollableScrollPhysics(),
                   gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                     crossAxisCount: 2,
-                    childAspectRatio: 0.58,
+                    childAspectRatio: 0.56, 
                     crossAxisSpacing: 15,
                     mainAxisSpacing: 15,
                   ),
@@ -608,7 +620,7 @@ class _HomePenjualState extends State<HomePenjual> {
                         ),
                       ),
                       child: Text(
-                        isOwn ? 'Your Product' : 'Checkout',
+                        isOwn ? 'Your Product' : 'View Details',
                         style: const TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w600,

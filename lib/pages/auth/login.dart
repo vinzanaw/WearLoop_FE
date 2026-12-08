@@ -108,10 +108,24 @@ class _LoginPageState extends State<LoginPage> {
           children: [
             _buildHeaderImage(context),
             Positioned(
-              top: MediaQuery.of(context).size.height * 0.32,
+              top: MediaQuery.of(context).size.height * 0.34,
               left: 0,
               right: 0,
-              child: _buildFormContainer(),
+              child: Column(
+                children: [
+                  _buildFormContainer(),
+                  const SizedBox(height: 24), 
+                  const Text(
+                    '© 2026 WearLoop. All rights reserved.',
+                    style: TextStyle(
+                      color: silverveil,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: 0.5,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ],
         ),

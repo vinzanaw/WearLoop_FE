@@ -54,7 +54,7 @@ class _HomePageState extends State<HomePage> {
 
   Future<void> _fetchProfile() async {
     try {
-      final response = await ApiServices.get('/users/profile');
+      final response = await ApiServices.get('/user/profile');
 
       if (!mounted) return;
 
@@ -91,6 +91,13 @@ class _HomePageState extends State<HomePage> {
 
     return product['categoryName']?.toString() ??
         'Uncategorized';
+  }
+
+  String _getSellerName(dynamic product) {
+    return product['sellerName']?.toString() ??
+        product['seller']?.toString() ??
+        product['username']?.toString() ??
+        'Penjual';
   }
 
   String _formatRupiah(dynamic price) {
@@ -260,7 +267,7 @@ class _HomePageState extends State<HomePage> {
             });
           },
           decoration: InputDecoration(
-            hintText: 'Search for clothes',
+            hintText: 'Search for clothes or stores...',
             hintStyle: const TextStyle(
               fontSize: 13,
               color: silverveil,
@@ -284,7 +291,7 @@ class _HomePageState extends State<HomePage> {
                 : null,
             border: InputBorder.none,
             contentPadding:
-                const EdgeInsets.symmetric(vertical: 13),
+                const EdgeInsets.symmetric(vertical: 15),
           ),
         ),
       ),
@@ -375,17 +382,22 @@ class _HomePageState extends State<HomePage> {
             : 'All';
 
     final displayedProducts = allProducts.where((p) {
-      final isTersedia = p['status']?.toString().toLowerCase() == 'tersedia';
+      // 1. Sembunyikan produk yang habis
+      final stock = int.tryParse(p['stock']?.toString() ?? '0') ?? 0;
+      final isTersedia = p['status']?.toString().toLowerCase() == 'tersedia' && stock > 0;
       
+      // 2. Cek Kategori
       final matchesCategory =
           currentCategory == 'All' ||
               _getCategoryName(p) == currentCategory;
 
+      // 3. Cek Search (Nama Produk ATAU Nama Penjual)
+      final productName = p['name']?.toString().toLowerCase() ?? '';
+      final sellerName = _getSellerName(p).toLowerCase();
+      
       final matchesSearch = searchQuery.isEmpty ||
-          p['name']
-              .toString()
-              .toLowerCase()
-              .contains(searchQuery);
+          productName.contains(searchQuery) ||
+          sellerName.contains(searchQuery);
 
       return isTersedia && matchesCategory && matchesSearch;
     }).toList();
@@ -423,7 +435,7 @@ class _HomePageState extends State<HomePage> {
                   gridDelegate:
                       const SliverGridDelegateWithFixedCrossAxisCount(
                     crossAxisCount: 2,
-                    childAspectRatio: 0.58,
+                    childAspectRatio: 0.56, 
                     crossAxisSpacing: 15,
                     mainAxisSpacing: 15,
                   ),
@@ -534,6 +546,9 @@ class _HomePageState extends State<HomePage> {
   }
 
   Widget _buildCardDetails(dynamic product) {
+    // Memakai fungsi bantuan _getSellerName yang sudah dibuat di atas
+    final sellerName = _getSellerName(product);
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -578,6 +593,28 @@ class _HomePageState extends State<HomePage> {
             color: silverveil,
           ),
         ),
+        const SizedBox(height: 4),
+        
+        // NAMA PENJUAL
+        Row(
+          children: [
+            const Icon(Icons.storefront, size: 10, color: silverveil),
+            const SizedBox(width: 4),
+            Expanded(
+              child: Text(
+                sellerName,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 9,
+                  color: silverveil,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ],
+        ),
+
         const SizedBox(height: 5),
         Text(
           _formatRupiah(product['price']),

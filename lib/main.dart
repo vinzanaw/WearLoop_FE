@@ -1,10 +1,8 @@
 import 'package:fe/pages/pembeli/home.dart';
 import 'package:fe/pages/admin/home.dart';
-import 'package:fe/pages/penjual/addPro.dart';
 import 'package:fe/pages/penjual/home.dart';
 import 'package:fe/pages/auth/login.dart';
 import 'package:fe/pages/auth/register.dart';
-import 'package:fe/pages/penjual/order.dart';
 import 'package:fe/service/api.dart';
 import 'package:flutter/material.dart';
 
@@ -24,7 +22,6 @@ class MyApp extends StatelessWidget {
         "/login": (context) => const LoginPage(),
         "/register": (context) => const RegisterPage(),
         "/home": (context) => const HomePage(),
-        "/add-product": (context) => const AddProductPage(),
       },
       theme: ThemeData(),
       home: const AuthGate(),

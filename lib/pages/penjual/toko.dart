@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:fe/pages/penjual/detailProTokoPen.dart';
+import 'package:fe/pages/penjual/addPro.dart';
 import '../../service/api.dart';
 
 class TokoPage extends StatefulWidget {
@@ -17,9 +18,7 @@ class _TokoPageState extends State<TokoPage> {
 
   List<dynamic> products = [];
   bool isLoading = true;
-  
-  // Variabel untuk menampung jumlah pesanan (dinamis)
-  int totalOrders = 0; 
+  int totalOrders = 0;
 
   @override
   void initState() {
@@ -27,13 +26,11 @@ class _TokoPageState extends State<TokoPage> {
     _loadDashboardData();
   }
 
-  // Fungsi utama untuk memuat produk dan pesanan sekaligus
   Future<void> _loadDashboardData({bool showLoading = true}) async {
     if (showLoading && mounted) {
       setState(() => isLoading = true);
     }
 
-    // Jalanin dua request API secara bersamaan biar cepet
     await Future.wait([
       _loadProducts(),
       _loadOrders(),
@@ -44,7 +41,6 @@ class _TokoPageState extends State<TokoPage> {
 
   Future<void> _loadProducts() async {
     try {
-      // Sesuaikan URL ini jika beda
       final response = await ApiServices.get('/products/my-products');
 
       if (!mounted) return;
@@ -73,19 +69,14 @@ class _TokoPageState extends State<TokoPage> {
     }
   }
 
-  // --- FUNGSI YANG SUDAH DIPERBAIKI SESUAI BE KAMU ---
   Future<void> _loadOrders() async {
     try {
-      // URL DIUBAH MENJADI /orders/seller SESUAI ROUTER EXPRESS KAMU
       final response = await ApiServices.get('/orders/seller'); 
       
       if (!mounted) return;
 
-      // Cek apakah response valid
       if (response != null && response is Map && response['success'] == true) {
         final data = response['data'];
-        
-        // Di BE kamu, 'data' berbentuk Array dari orders
         if (data is List) {
           setState(() {
             totalOrders = data.length; 
@@ -93,14 +84,20 @@ class _TokoPageState extends State<TokoPage> {
         }
       }
     } catch (e) {
-      // Jika error, biarkan totalOrders = 0
       debugPrint('Orders API Error: $e');
     }
   }
 
   Future<void> addProduct() async {
-    final result = await Navigator.pushNamed(context, '/add-product');
+    final result = await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => const AddProductPage(),
+      ),
+    );
+
     if (!mounted) return;
+    
     if (result == true) {
       await _loadDashboardData();
     }
@@ -149,7 +146,6 @@ class _TokoPageState extends State<TokoPage> {
           child: CustomScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
             slivers: [
-              // --- HEADER & SHORT DESCRIPTION ---
               SliverToBoxAdapter(
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(20, 20, 20, 10),
@@ -185,7 +181,6 @@ class _TokoPageState extends State<TokoPage> {
                           ),
                         ],
                       ),
-                      // Jarak vertikal diperlebar (16) agar tidak dempet
                       const SizedBox(height: 16), 
                       const Text(
                         'Manage your products and monitor your orders here.',
@@ -199,14 +194,11 @@ class _TokoPageState extends State<TokoPage> {
                   ),
                 ),
               ),
-
-              // --- CARD RINGKASAN (Total Products & Orders) ---
               SliverToBoxAdapter(
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(20, 12, 20, 22),
                   child: Row(
                     children: [
-                      // Card Total Products
                       Expanded(
                         child: _buildSummaryCard(
                           icon: Icons.inventory_2_outlined,
@@ -215,7 +207,6 @@ class _TokoPageState extends State<TokoPage> {
                         ),
                       ),
                       const SizedBox(width: 15),
-                      // Card Total Orders (Dinamis sesuai API)
                       Expanded(
                         child: _buildSummaryCard(
                           icon: Icons.shopping_bag_outlined,
@@ -227,8 +218,6 @@ class _TokoPageState extends State<TokoPage> {
                   ),
                 ),
               ),
-
-              // --- SECTION MY PRODUCTS ---
               SliverToBoxAdapter(
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -254,8 +243,6 @@ class _TokoPageState extends State<TokoPage> {
                   ),
                 ),
               ),
-
-              // --- LIST PRODUK ---
               if (isLoading)
                 const SliverFillRemaining(
                   hasScrollBody: false,
@@ -307,12 +294,9 @@ class _TokoPageState extends State<TokoPage> {
                     delegate: SliverChildBuilderDelegate(
                       (context, index) {
                         final product = products[index];
-                        
-                        // PENGAMAN EKSTRA: Cegah error kalau data dari API aneh
                         if (product == null || product is! Map) {
                           return const SizedBox.shrink();
                         }
-                        
                         return _buildProductCard(product);
                       },
                       childCount: products.length,
@@ -332,7 +316,6 @@ class _TokoPageState extends State<TokoPage> {
     );
   }
 
-  // --- WIDGET BANTUAN: CARD RINGKASAN ---
   Widget _buildSummaryCard({
     required IconData icon,
     required String title,
@@ -382,8 +365,11 @@ class _TokoPageState extends State<TokoPage> {
     );
   }
 
-  // --- WIDGET CARD PRODUK ---
   Widget _buildProductCard(Map<dynamic, dynamic> product) {
+    // --- CEK STOK UNTUK PENJUAL ---
+    final stock = int.tryParse(product['stock']?.toString() ?? '0') ?? 0;
+    final isSoldOut = stock <= 0 || product['status'] == 'Habis';
+
     return GestureDetector(
       onTap: () => openProductDetail(product),
       child: Container(
@@ -403,7 +389,6 @@ class _TokoPageState extends State<TokoPage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Gambar & Badge Manage
             Expanded(
               child: Stack(
                 children: [
@@ -413,6 +398,9 @@ class _TokoPageState extends State<TokoPage> {
                         ? Image.network(
                             product['imageUrl'].toString(),
                             fit: BoxFit.cover,
+                            // Redupkan gambar kalau sold out
+                            color: isSoldOut ? Colors.black.withOpacity(0.4) : null,
+                            colorBlendMode: isSoldOut ? BlendMode.darken : null,
                             errorBuilder: (_, __, ___) => Container(
                               color: winterMist,
                               child: const Icon(Icons.image_not_supported, color: silverveil, size: 35),
@@ -423,6 +411,30 @@ class _TokoPageState extends State<TokoPage> {
                             child: const Icon(Icons.image_outlined, color: silverveil, size: 35),
                           ),
                   ),
+                  
+                  // --- BADGE SOLD OUT ---
+                  if (isSoldOut)
+                    Positioned.fill(
+                      child: Center(
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                          decoration: BoxDecoration(
+                            color: Colors.black.withOpacity(0.7),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: const Text(
+                            'SOLD OUT',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 12,
+                              letterSpacing: 1.2,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+
                   Positioned(
                     top: 9,
                     right: 9,
@@ -446,7 +458,6 @@ class _TokoPageState extends State<TokoPage> {
               ),
             ),
             
-            // Teks Detail & Tombol
             Padding(
               padding: const EdgeInsets.all(11),
               child: Column(
@@ -463,8 +474,6 @@ class _TokoPageState extends State<TokoPage> {
                     ),
                   ),
                   const SizedBox(height: 4),
-                  
-                  // DESKRIPSI
                   Text(
                     product['description']?.toString() ?? 'No description available',
                     maxLines: 2,
@@ -476,8 +485,6 @@ class _TokoPageState extends State<TokoPage> {
                     ),
                   ),
                   const SizedBox(height: 6),
-                  
-                  // Harga
                   Text(
                     formatRupiah(product['price'] ?? 0),
                     style: const TextStyle(
@@ -487,8 +494,6 @@ class _TokoPageState extends State<TokoPage> {
                     ),
                   ),
                   const SizedBox(height: 8),
-                  
-                  // TOMBOL VIEW DETAILS
                   SizedBox(
                     width: double.infinity,
                     height: 32,
