@@ -4,6 +4,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 class ApiServices {
   static const String _baseUrl = "https://wear-loop-be-system-6fw1zxmvm-nz15.vercel.app/api/v1";
+  static const String _bypassSecret = "AgEtlhJZJAvBKVubu0UbIXsk0oODvzx4";
+
   static const String _tokenKey = "token";
   static const String _userIdKey = "user_id";
   static const String _usernameKey = "username";
@@ -67,6 +69,7 @@ class ApiServices {
     return {
       "Content-Type": "application/json",
       "Accept": "application/json",
+      "x-vercel-protection-bypass": _bypassSecret,
       if (token != null) "Authorization": "Bearer $token",
     };
   }
@@ -104,10 +107,6 @@ class ApiServices {
       message ?? 'Server error: ${response.statusCode}',
     );
   }
-
-  // ==========================================
-  // FUNGSI DASAR HTTP (GET, POST, PUT, PATCH, DELETE)
-  // ==========================================
 
   static Future<dynamic> get(String endpoint) async {
     final response = await http.get(
@@ -182,6 +181,7 @@ class ApiServices {
 
     request.headers.addAll({
       "Accept": "application/json",
+      "x-vercel-protection-bypass": _bypassSecret,
       if (token != null) "Authorization": "Bearer $token",
     });
 
@@ -241,6 +241,7 @@ class ApiServices {
 
     request.headers.addAll({
       "Accept": "application/json",
+      "x-vercel-protection-bypass": _bypassSecret,
       if (token != null) "Authorization": "Bearer $token",
     });
 
@@ -285,11 +286,6 @@ class ApiServices {
     });
   }
 
-  // ==========================================
-  // FUNGSI KHUSUS ORDER (SESUAI BE KAMU)
-  // ==========================================
-
-  // 1. Buat Pesanan (Checkout)
   static Future<dynamic> createOrder({
     required int productId,
     required String recipientName,
@@ -308,33 +304,26 @@ class ApiServices {
     });
   }
 
-  // 2. Ambil Riwayat Pesanan (Pembeli)
   static Future<dynamic> getMyOrders() async {
     return await get('/orders/my-orders');
   }
 
-  // 3. Ambil Pesanan Masuk (Penjual)
   static Future<dynamic> getSellerOrders() async {
     return await get('/orders/seller');
   }
 
-  // 4. Detail Pesanan (Bisa Pembeli / Penjual)
   static Future<dynamic> getOrderById(int id) async {
     return await get('/orders/$id');
   }
 
-  // 5. Batalkan Pesanan (Pembeli)
   static Future<dynamic> cancelOrder(int id) async {
-    // PATCH biasanya butuh body, jadi kita kirim Map kosong
     return await patch('/orders/$id/cancel', {}); 
   }
 
-  // 6. Konfirmasi Pesanan Diterima (Pembeli)
   static Future<dynamic> completeOrder(int id) async {
     return await patch('/orders/$id/complete', {});
   }
 
-  // 7. Simpan Data Kurir GoSend (Penjual)
   static Future<dynamic> updateCourier({
     required int orderId,
     required String courierName,
@@ -348,7 +337,6 @@ class ApiServices {
     });
   }
 
-  // 8. Update Status Pesanan (Penjual - Misal ubah ke "Dikirim")
   static Future<dynamic> updateOrderStatus({
     required int orderId,
     required String status,
