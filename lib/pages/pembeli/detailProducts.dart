@@ -1,3 +1,4 @@
+
 import 'package:fe/pages/pembeli/tampilanTokoPen.dart';
 import 'package:flutter/material.dart';
 import 'checkout.dart';
@@ -21,6 +22,16 @@ class _DetailProductsState extends State<DetailProducts> {
   @override
   void initState() {
     super.initState();
+
+    // CEK DATA PRODUK YANG DITERIMA
+    debugPrint('========== DATA DETAIL PRODUK ==========');
+    debugPrint('${widget.product}');
+    debugPrint('sellerId: ${widget.product['sellerId']}');
+    debugPrint('userId: ${widget.product['userId']}');
+    debugPrint('user_id: ${widget.product['user_id']}');
+    debugPrint('seller_id: ${widget.product['seller_id']}');
+    debugPrint('========================================');
+
     final imgFull = widget.product['imageUrl']?.toString() ?? '';
     final imgDetail = widget.product['imageDetailUrl']?.toString() ?? '';
     _images = [imgFull, imgDetail].where((url) => url.isNotEmpty).toList();
@@ -348,7 +359,6 @@ class _DetailProductsState extends State<DetailProducts> {
     );
   }
 
-  // TAMBAHAN: Sambungin ke Checkout dan bikin tombol mati kalau habis
   Widget _buildBottomBar(bool available) {
     return Container(
       padding: const EdgeInsets.fromLTRB(20, 14, 20, 20),
@@ -367,19 +377,19 @@ class _DetailProductsState extends State<DetailProducts> {
         child: ElevatedButton(
           onPressed: available
               ? () async {
-                  // Pindah ke halaman Checkout
                   await Navigator.push(
                     context,
                     MaterialPageRoute(
-                      builder: (context) => CheckoutPage(product: widget.product),
+                      builder: (context) =>
+                          CheckoutPage(product: widget.product),
                     ),
                   );
-                  // Kalau balik dari checkout, otomatis tutup detail produk
                   if (mounted) Navigator.pop(context);
                 }
-              : null, // Jika tidak tersedia, tombol mati
+              : null,
           style: ElevatedButton.styleFrom(
-            backgroundColor: available ? cocoaRose : Colors.grey.shade400, // Warna abu-abu jika habis
+            backgroundColor:
+                available ? cocoaRose : Colors.grey.shade400,
             disabledBackgroundColor: Colors.grey.shade400,
             foregroundColor: Colors.white,
             shape: RoundedRectangleBorder(
@@ -388,7 +398,7 @@ class _DetailProductsState extends State<DetailProducts> {
             elevation: 0,
           ),
           child: Text(
-            available ? 'Checkout' : 'Habis', // Tulisan berubah jadi Habis
+            available ? 'Checkout' : 'Habis',
             style: const TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.bold,

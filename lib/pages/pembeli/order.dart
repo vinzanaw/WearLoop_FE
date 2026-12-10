@@ -35,6 +35,10 @@ class _OrderHistoryPageState extends State<OrderHistoryPage> with SingleTickerPr
   Future<void> _fetchOrders() async {
     try {
       final response = await ApiServices.get("/orders/my-orders");
+
+      debugPrint('========== DATA MY ORDERS ==========');
+      debugPrint('${response['data']}');
+
       if (mounted) {
         setState(() {
           orders = response['data'] ?? [];
@@ -114,8 +118,9 @@ class _OrderHistoryPageState extends State<OrderHistoryPage> with SingleTickerPr
 
     if (mounted) {
       await _fetchOrders();
+
       if (result == 'success_order') {
-         _showSuccess("Payment successful!");
+        _showSuccess("Payment successful!");
       }
     }
   }
@@ -133,6 +138,12 @@ class _OrderHistoryPageState extends State<OrderHistoryPage> with SingleTickerPr
   }
 
   void _bukaDetailProduk(dynamic order) {
+    debugPrint('========== DATA ORDER ==========');
+    debugPrint('$order');
+    debugPrint('sellerId: ${order['sellerId']}');
+    debugPrint('sellerName: ${order['sellerName']}');
+    debugPrint('================================');
+
     final mappedProduct = {
       'id': order['productId'],
       'name': order['productName'],
@@ -142,6 +153,7 @@ class _OrderHistoryPageState extends State<OrderHistoryPage> with SingleTickerPr
       'status': order['productStatus'] ?? 'Habis',
       'imageUrl': order['productImage'],
       'seller': order['sellerName'],
+      'sellerId': order['sellerId'],
     };
 
     Navigator.push(
@@ -245,13 +257,18 @@ class _OrderHistoryPageState extends State<OrderHistoryPage> with SingleTickerPr
     final isBatal = status == 'Dibatalkan';
 
     final paymentMethod = order['paymentMethod']?.toString() ?? '';
+    final paymentType = order['paymentType']?.toString() ?? '';
     final paymentStatus = order['paymentStatus']?.toString() ?? '';
     final paymentUrl = order['paymentUrl']?.toString() ?? '';
-    
-    final isUnpaidDigital = isMenunggu && 
-    paymentMethod == 'Digital' && 
-    paymentStatus != 'Lunas' && 
-    paymentUrl.isNotEmpty;
+
+    final paymentDisplay = paymentMethod == 'Digital' && paymentType.isNotEmpty
+        ? paymentType
+        : paymentMethod;
+
+    final isUnpaidDigital = isMenunggu &&
+        paymentMethod == 'Digital' &&
+        paymentStatus != 'Lunas' &&
+        paymentUrl.isNotEmpty;
 
     Color statusColor = Colors.orange;
     if (isMenunggu) statusColor = Colors.orange;
@@ -383,7 +400,7 @@ class _OrderHistoryPageState extends State<OrderHistoryPage> with SingleTickerPr
                       ),
                     ),
                     Text(
-                      "${order['paymentMethod']} (${order['paymentStatus']})",
+                      "$paymentDisplay ($paymentStatus)",
                       style: const TextStyle(
                         fontSize: 12,
                         color: Colors.black54,
@@ -394,7 +411,6 @@ class _OrderHistoryPageState extends State<OrderHistoryPage> with SingleTickerPr
               ),
             ],
           ),
-
           if (hasCourier) ...[
             const SizedBox(height: 12),
             Container(
@@ -445,7 +461,6 @@ class _OrderHistoryPageState extends State<OrderHistoryPage> with SingleTickerPr
               ),
             ),
           ],
-
           const SizedBox(height: 15),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -465,7 +480,6 @@ class _OrderHistoryPageState extends State<OrderHistoryPage> with SingleTickerPr
             ],
           ),
           const SizedBox(height: 15),
-
           if (isUnpaidDigital)
             Row(
               children: [
@@ -482,7 +496,10 @@ class _OrderHistoryPageState extends State<OrderHistoryPage> with SingleTickerPr
                     ),
                     child: const Text(
                       'Cancel',
-                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                   ),
                 ),
@@ -501,7 +518,10 @@ class _OrderHistoryPageState extends State<OrderHistoryPage> with SingleTickerPr
                     ),
                     child: const Text(
                       'Continue Payment',
-                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                   ),
                 ),

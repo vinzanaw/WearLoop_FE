@@ -1,10 +1,11 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
+import 'package:http_parser/http_parser.dart';
+import 'package:mime/mime.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class ApiServices {
-  static const String _baseUrl = "https://wear-loop-be-system-6fw1zxmvm-nz15.vercel.app/api/v1";
-  static const String _bypassSecret = "AgEtlhJZJAvBKVubu0UbIXsk0oODvzx4";
+  static const String _baseUrl = "https://wear-loop-be-f10.vercel.app/api/v1";
 
   static const String _tokenKey = "token";
   static const String _userIdKey = "user_id";
@@ -33,6 +34,7 @@ class ApiServices {
     String? imageUrl,
   }) async {
     final prefs = await SharedPreferences.getInstance();
+
     await prefs.setInt(_userIdKey, id);
     await prefs.setString(_usernameKey, username);
     await prefs.setString(_emailKey, email);
@@ -48,6 +50,7 @@ class ApiServices {
 
   static Future<Map<String, dynamic>> getUserData() async {
     final prefs = await SharedPreferences.getInstance();
+
     return {
       "token": prefs.getString(_tokenKey),
       "id": prefs.getInt(_userIdKey),
@@ -66,10 +69,10 @@ class ApiServices {
 
   static Future<Map<String, String>> _headers() async {
     final token = await getToken();
+
     return {
       "Content-Type": "application/json",
       "Accept": "application/json",
-      "x-vercel-protection-bypass": _bypassSecret,
       if (token != null) "Authorization": "Bearer $token",
     };
   }
@@ -105,6 +108,50 @@ class ApiServices {
 
     throw Exception(
       message ?? 'Server error: ${response.statusCode}',
+    );
+  }
+
+  // Mendeteksi tipe gambar secara otomatis
+  static Future<void> _addImageFile({
+    required http.MultipartRequest request,
+    required String fieldName,
+    required dynamic imageFile,
+  }) async {
+    final bytes = await imageFile.readAsBytes();
+
+    final mimeType = lookupMimeType(
+      imageFile.name,
+      headerBytes: bytes,
+    ) ?? imageFile.mimeType ?? 'image/jpeg';
+
+    final mimeParts = mimeType.split('/');
+
+    if (mimeParts.length != 2 || mimeParts[0] != 'image') {
+      throw Exception('File yang dipilih bukan gambar');
+    }
+
+    String fileName = imageFile.name;
+
+    if (!fileName.contains('.')) {
+      fileName = '$fileName.${mimeParts[1]}';
+    }
+
+    print("=== UPLOAD IMAGE ===");
+    print("File Name: $fileName");
+    print("MIME Type: $mimeType");
+    print("Field Name: $fieldName");
+    print("File Size: ${bytes.length} bytes");
+
+    request.files.add(
+      http.MultipartFile.fromBytes(
+        fieldName,
+        bytes,
+        filename: fileName,
+        contentType: MediaType(
+          mimeParts[0],
+          mimeParts[1],
+        ),
+      ),
     );
   }
 
@@ -165,6 +212,7 @@ class ApiServices {
     return _handleResponse(response);
   }
 
+  // Upload produk
   static Future<dynamic> uploadProduct({
     required String endpoint,
     required String method,
@@ -181,41 +229,24 @@ class ApiServices {
 
     request.headers.addAll({
       "Accept": "application/json",
-      "x-vercel-protection-bypass": _bypassSecret,
       if (token != null) "Authorization": "Bearer $token",
     });
 
     request.fields.addAll(data);
 
     if (imageFile != null) {
-      final bytes = await imageFile.readAsBytes();
-
-      final fileName = imageFile.name.contains('.')
-          ? imageFile.name
-          : '${imageFile.name}.jpg';
-
-      request.files.add(
-        http.MultipartFile.fromBytes(
-          'image',
-          bytes,
-          filename: fileName,
-        ),
+      await _addImageFile(
+        request: request,
+        fieldName: 'image',
+        imageFile: imageFile,
       );
     }
 
     if (imageDetailFile != null) {
-      final bytesDetail = await imageDetailFile.readAsBytes();
-
-      final fileNameDetail = imageDetailFile.name.contains('.')
-          ? imageDetailFile.name
-          : '${imageDetailFile.name}.jpg';
-
-      request.files.add(
-        http.MultipartFile.fromBytes(
-          'imageDetail',
-          bytesDetail,
-          filename: fileNameDetail,
-        ),
+      await _addImageFile(
+        request: request,
+        fieldName: 'imageDetail',
+        imageFile: imageDetailFile,
       );
     }
 
@@ -225,6 +256,7 @@ class ApiServices {
     return _handleResponse(response);
   }
 
+  // Update profile dan foto profil
   static Future<dynamic> updateProfile({
     String? username,
     String? email,
@@ -241,28 +273,30 @@ class ApiServices {
 
     request.headers.addAll({
       "Accept": "application/json",
-      "x-vercel-protection-bypass": _bypassSecret,
       if (token != null) "Authorization": "Bearer $token",
     });
 
-    if (username != null) request.fields['username'] = username;
-    if (email != null) request.fields['email'] = email;
-    if (phone != null) request.fields['phone'] = phone;
-    if (address != null) request.fields['address'] = address;
+    if (username != null) {
+      request.fields['username'] = username;
+    }
+
+    if (email != null) {
+      request.fields['email'] = email;
+    }
+
+    if (phone != null) {
+      request.fields['phone'] = phone;
+    }
+
+    if (address != null) {
+      request.fields['address'] = address;
+    }
 
     if (imageFile != null) {
-      final bytes = await imageFile.readAsBytes();
-
-      final fileName = imageFile.name.contains('.')
-          ? imageFile.name
-          : '${imageFile.name}.jpg';
-
-      request.files.add(
-        http.MultipartFile.fromBytes(
-          'image',
-          bytes,
-          filename: fileName,
-        ),
+      await _addImageFile(
+        request: request,
+        fieldName: 'image',
+        imageFile: imageFile,
       );
     }
 
@@ -317,7 +351,7 @@ class ApiServices {
   }
 
   static Future<dynamic> cancelOrder(int id) async {
-    return await patch('/orders/$id/cancel', {}); 
+    return await patch('/orders/$id/cancel', {});
   }
 
   static Future<dynamic> completeOrder(int id) async {
