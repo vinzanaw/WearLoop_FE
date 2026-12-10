@@ -506,18 +506,18 @@ class _TampilanTokoState extends State<TampilanToko> {
                       ),
                     )
                   : Image.network(
-                      image,
-                      fit: BoxFit.contain,
-                      errorBuilder: (_, __, ___) {
-                        return const Center(
-                          child: Icon(
-                            Icons.image_not_supported,
-                            color: silverveil,
-                            size: 35,
-                          ),
-                        );
-                      },
-                    ),
+                        image,
+                        width: double.infinity,
+                        height: double.infinity,
+                        fit: BoxFit.cover,
+                        alignment: Alignment.topCenter,
+                        errorBuilder: (_, __, ___) {
+                          return Container(
+                            color: winterMist,
+                            child: const Icon(Icons.image_not_supported),
+                          );
+                        },
+                      )
             ),
           ),
           Padding(

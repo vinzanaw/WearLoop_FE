@@ -153,7 +153,6 @@ class _HomePenjualState extends State<HomePenjual> {
     )}';
   }
 
-  // --- INI BAGIAN YANG DIPERBAIKI ---
   List<dynamic> get filteredProducts {
     final categoryNames = [
       'All',
@@ -168,7 +167,6 @@ class _HomePenjualState extends State<HomePenjual> {
       final status = product['status']?.toString().toLowerCase() ?? 'tersedia';
       final stock = int.tryParse(product['stock']?.toString() ?? '0') ?? 0;
       
-      // CUMA TAMPILIN YANG TERSEDIA & STOK > 0
       final isTersedia = status == 'tersedia' && stock > 0;
       
       final name = product['name']?.toString().toLowerCase() ?? '';
@@ -526,7 +524,9 @@ class _HomePenjualState extends State<HomePenjual> {
                     ? Image.network(
                         image,
                         width: double.infinity,
-                        fit: BoxFit.contain,
+                        height: double.infinity,
+                        fit: BoxFit.cover,
+                        alignment: Alignment.topCenter,
                         errorBuilder: (_, __, ___) {
                           return Container(
                             color: winterMist,

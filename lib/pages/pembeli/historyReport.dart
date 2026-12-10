@@ -56,6 +56,19 @@ class _RiwayatReportPageState extends State<RiwayatReportPage> {
     }
   }
 
+  int _getReportNumber(dynamic report) {
+    final sorted = List.from(reports)..sort((a, b) {
+          final aDate = DateTime.tryParse(a['createdAt']?.toString() ?? '') ??
+              DateTime(1970);
+          final bDate = DateTime.tryParse(b['createdAt']?.toString() ?? '') ??
+              DateTime(1970);
+          return aDate.compareTo(bDate);
+        });
+
+    final idx = sorted.indexWhere((r) => r['id'] == report['id']);
+    return idx >= 0 ? idx + 1 : 1;
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -159,11 +172,11 @@ class _RiwayatReportPageState extends State<RiwayatReportPage> {
     final isDone = report['status'] == "Selesai";
     final adminNote = report['adminNote'];
 
-    // Ambil username yang dilaporkan. 
-    // Sesuaikan key-nya ('reportedUser' atau 'reportedUsername') dengan response JSON backend kamu
-    final reportedUsername = report['reportedUser']?['username'] ?? 
-                             report['reportedUsername'] ?? 
-                             "Pengguna Tidak Diketahui";
+    final reportNumber = _getReportNumber(report);
+
+    final reportedUsername = report['reportedUser']?['username'] ??
+        report['reportedUsername'] ??
+        "Pengguna Tidak Diketahui";
 
     return Container(
       margin: const EdgeInsets.only(bottom: 15),
@@ -199,7 +212,7 @@ class _RiwayatReportPageState extends State<RiwayatReportPage> {
               const SizedBox(width: 12),
               Expanded(
                 child: Text(
-                  "Report #${report['id']}",
+                  "Report #$reportNumber",
                   style: const TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.bold,
@@ -228,8 +241,7 @@ class _RiwayatReportPageState extends State<RiwayatReportPage> {
             ],
           ),
           const SizedBox(height: 16),
-          
-          // Nama yang dilaporkan
+
           Row(
             children: [
               const Icon(Icons.person_outline, size: 16, color: silverveil),
@@ -254,7 +266,7 @@ class _RiwayatReportPageState extends State<RiwayatReportPage> {
             ],
           ),
           const SizedBox(height: 12),
-          
+
           const Text(
             "Report Description",
             style: TextStyle(
@@ -272,8 +284,7 @@ class _RiwayatReportPageState extends State<RiwayatReportPage> {
               height: 1.5,
             ),
           ),
-          
-          // Balasan Admin (Hanya muncul kalau admin udah ngasih balasan)
+
           if (adminNote != null && adminNote.toString().isNotEmpty) ...[
             const SizedBox(height: 15),
             Container(
@@ -288,7 +299,8 @@ class _RiwayatReportPageState extends State<RiwayatReportPage> {
                 children: [
                   const Row(
                     children: [
-                      Icon(Icons.support_agent, size: 18, color: Color(0xFF47845A)),
+                      Icon(Icons.support_agent,
+                          size: 18, color: Color(0xFF47845A)),
                       SizedBox(width: 6),
                       Text(
                         "Balasan Admin",

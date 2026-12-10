@@ -382,16 +382,13 @@ class _HomePageState extends State<HomePage> {
             : 'All';
 
     final displayedProducts = allProducts.where((p) {
-      // 1. Sembunyikan produk yang habis
       final stock = int.tryParse(p['stock']?.toString() ?? '0') ?? 0;
       final isTersedia = p['status']?.toString().toLowerCase() == 'tersedia' && stock > 0;
       
-      // 2. Cek Kategori
       final matchesCategory =
           currentCategory == 'All' ||
               _getCategoryName(p) == currentCategory;
 
-      // 3. Cek Search (Nama Produk ATAU Nama Penjual)
       final productName = p['name']?.toString().toLowerCase() ?? '';
       final sellerName = _getSellerName(p).toLowerCase();
       
@@ -523,7 +520,9 @@ class _HomePageState extends State<HomePage> {
                 child: Image.network(
                   product['imageUrl'] ?? '',
                   width: double.infinity,
-                  fit: BoxFit.contain,
+                  height: double.infinity,
+                  fit: BoxFit.cover,
+                  alignment: Alignment.topCenter,
                   errorBuilder: (_, __, ___) {
                     return Container(
                       color: winterMist,
@@ -546,7 +545,6 @@ class _HomePageState extends State<HomePage> {
   }
 
   Widget _buildCardDetails(dynamic product) {
-    // Memakai fungsi bantuan _getSellerName yang sudah dibuat di atas
     final sellerName = _getSellerName(product);
 
     return Column(
@@ -595,7 +593,6 @@ class _HomePageState extends State<HomePage> {
         ),
         const SizedBox(height: 4),
         
-        // NAMA PENJUAL
         Row(
           children: [
             const Icon(Icons.storefront, size: 10, color: silverveil),

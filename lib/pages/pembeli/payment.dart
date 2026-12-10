@@ -12,7 +12,7 @@ class PaymentWebView extends StatefulWidget {
 
 class _PaymentWebViewState extends State<PaymentWebView> {
   late final WebViewController controller;
-  bool _isDialogShown = false; // Biar pop-up nggak muncul 2x
+  bool _isDialogShown = false;
   bool _isLoading = true;
 
   @override
@@ -31,25 +31,110 @@ class _PaymentWebViewState extends State<PaymentWebView> {
             debugPrint("URL WEBVIEW: $url");
           },
           onNavigationRequest: (NavigationRequest request) {
-            // Jika URL mengandung example.com atau status settlement (URL redirect Midtrans)
-            if (request.url.contains('example.com') || 
-                request.url.contains('status_code=200') || 
-                request.url.contains('transaction_status=settlement')) {
-              
-              // Jika pop-up belum muncul, tampilkan pop-up
-              if (!_isDialogShown) {
-                _isDialogShown = true;
-                _showSuccessDialog();
+            final url = request.url;
+
+            if (url.contains('example.com')) {
+              final isSuccess = url.contains('transaction_status=settlement') ||
+                  url.contains('transaction_status=capture');
+
+              final isCancel = url.contains('transaction_status=deny') ||
+                  url.contains('transaction_status=cancel') ||
+                  url.contains('transaction_status=expire');
+
+              if (isSuccess) {
+                if (!_isDialogShown) {
+                  _isDialogShown = true;
+                  _showSuccessDialog();
+                }
+              } else if (isCancel) {
+                if (!_isDialogShown) {
+                  _isDialogShown = true;
+                  _showCancelDialog();
+                }
               }
 
-              // Cegah WebView membuka URL example.com (biar gak layar putih)
               return NavigationDecision.prevent;
             }
+
             return NavigationDecision.navigate;
           },
         ),
       )
       ..loadRequest(Uri.parse(widget.paymentUrl));
+  }
+
+  Future<void> _confirmCancel() async {
+    if (_isDialogShown) return;
+
+    final result = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+        title: const Text(
+          'Batalkan Pembayaran?',
+          style: TextStyle(fontWeight: FontWeight.bold),
+        ),
+        content: const Text(
+          'Kamu bisa memilih metode pembayaran lain setelah ini.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text(
+              'Lanjut Bayar',
+              style: TextStyle(color: Colors.grey),
+            ),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text(
+              'Ganti Metode',
+              style: TextStyle(
+                color: Color(0xFF684F48),
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+
+    if (result == true && mounted) {
+      Navigator.pop(context, 'cancel_payment');
+    }
+  }
+
+  void _showCancelDialog() {
+    if (!mounted) return;
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+        title: const Text(
+          'Pembayaran Dibatalkan',
+          style: TextStyle(color: Colors.red, fontWeight: FontWeight.bold),
+        ),
+        content: const Text(
+          'Kamu bisa memilih metode pembayaran lain.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () {
+              Navigator.pop(context);
+              Navigator.pop(context, 'cancel_payment');
+            },
+            child: const Text(
+              'Ganti Metode',
+              style: TextStyle(
+                color: Color(0xFF684F48),
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   void _showSuccessDialog() {
@@ -68,21 +153,20 @@ class _PaymentWebViewState extends State<PaymentWebView> {
         actions: [
           TextButton(
             onPressed: () async {
-              // 1. Tampilkan loading sebentar di dialog
               showDialog(
                 context: context,
                 barrierDismissible: false,
-                builder: (context) => const Center(child: CircularProgressIndicator()),
+                builder: (context) => const Center(
+                  child: CircularProgressIndicator(),
+                ),
               );
 
-              // 2. BERI JEDA 3 DETIK agar Webhook Vercel selesai update Database
               await Future.delayed(const Duration(seconds: 3));
 
-              // 3. Tutup loading, tutup dialog, dan kembali ke halaman sebelumnya
               if (mounted) {
-                Navigator.pop(context); // Tutup loading
-                Navigator.pop(context); // Tutup AlertDialog
-                Navigator.pop(context, 'success_order'); // Kembali ke halaman pesanan
+                Navigator.pop(context);
+                Navigator.pop(context);
+                Navigator.pop(context, 'success_order');
               }
             },
             child: const Text(
@@ -100,25 +184,36 @@ class _PaymentWebViewState extends State<PaymentWebView> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Colors.white,
-      appBar: AppBar(
-        title: const Text(
-          'Pembayaran',
-          style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, result) {
+        if (didPop) return;
+        _confirmCancel();
+      },
+      child: Scaffold(
+        backgroundColor: Colors.white,
+        appBar: AppBar(
+          leading: IconButton(
+            icon: const Icon(Icons.close),
+            onPressed: _confirmCancel,
+          ),
+          title: const Text(
+            'Pembayaran',
+            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+          ),
+          backgroundColor: const Color(0xFF684F48),
+          foregroundColor: Colors.white,
+          elevation: 0,
         ),
-        backgroundColor: const Color(0xFF684F48),
-        foregroundColor: Colors.white,
-        elevation: 0,
-      ),
-      body: Stack(
-        children: [
-          WebViewWidget(controller: controller),
-          if (_isLoading) 
-            const LinearProgressIndicator(
-              color: Color(0xFF684F48),
-            ),
-        ],
+        body: Stack(
+          children: [
+            WebViewWidget(controller: controller),
+            if (_isLoading)
+              const LinearProgressIndicator(
+                color: Color(0xFF684F48),
+              ),
+          ],
+        ),
       ),
     );
   }

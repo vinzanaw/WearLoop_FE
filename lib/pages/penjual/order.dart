@@ -532,7 +532,7 @@ class _OrderMasukPenjualState extends State<OrderMasukPenjual> {
                 const SizedBox(height: 5),
                 if (!isPickup)
                   Text(
-                    buyerAddress,
+                    "Alamat : $buyerAddress",
                     style: const TextStyle(
                       fontSize: 12,
                       color: Colors.black87,
