@@ -26,8 +26,18 @@ class _OrderMasukPenjualState extends State<OrderMasukPenjual> {
     try {
       final response = await ApiServices.get("/orders/seller");
       if (mounted) {
+        final List<dynamic> rawOrders = response['data'] ?? [];
+
+        final activeOrders = rawOrders.where((o) {
+          final status =
+              o['status']?.toString().trim().toLowerCase() ?? '';
+          return status == 'menunggu' ||
+              status == 'diproses' ||
+              status == 'dikirim';
+        }).toList();
+
         setState(() {
-          orders = response['data'] ?? [];
+          orders = activeOrders;
           isLoading = false;
         });
       }
@@ -257,8 +267,7 @@ class _OrderMasukPenjualState extends State<OrderMasukPenjual> {
             ElevatedButton(
               onPressed: () async {
                 if (selectedStatus == 'Dikirim' && isGoSend) {
-                  final hasCourier =
-                      order['courierName'] != null &&
+                  final hasCourier = order['courierName'] != null &&
                       order['courierName'].toString().isNotEmpty &&
                       order['courierPhone'] != null &&
                       order['courierPhone'].toString().isNotEmpty &&
@@ -358,7 +367,7 @@ class _OrderMasukPenjualState extends State<OrderMasukPenjual> {
                         SizedBox(height: 200),
                         Center(
                           child: Text(
-                            "Belum ada pesanan masuk.",
+                            "Belum ada pesanan aktif.",
                             style: TextStyle(color: Colors.grey),
                           ),
                         ),
@@ -396,8 +405,7 @@ class _OrderMasukPenjualState extends State<OrderMasukPenjual> {
     final buyerPhone = order['phone'] ?? '-';
     final buyerAddress = order['shippingAddress'] ?? '-';
 
-    final hasCourier =
-        order['courierName'] != null &&
+    final hasCourier = order['courierName'] != null &&
         order['courierName'].toString().isNotEmpty;
 
     return Container(
@@ -532,7 +540,7 @@ class _OrderMasukPenjualState extends State<OrderMasukPenjual> {
                 const SizedBox(height: 5),
                 if (!isPickup)
                   Text(
-                    buyerAddress,
+                    "Alamat : $buyerAddress",
                     style: const TextStyle(
                       fontSize: 12,
                       color: Colors.black87,
@@ -540,7 +548,8 @@ class _OrderMasukPenjualState extends State<OrderMasukPenjual> {
                   ),
                 const SizedBox(height: 5),
                 Text(
-                  "Pembayaran: ${order['paymentMethod']} (${order['paymentStatus']})",
+                  "Pembayaran: ${order['paymentMethod']} "
+                  "(${order['paymentStatus']})",
                   style: const TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w600,

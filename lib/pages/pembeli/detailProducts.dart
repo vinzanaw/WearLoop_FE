@@ -1,4 +1,3 @@
-
 import 'package:fe/pages/pembeli/tampilanTokoPen.dart';
 import 'package:flutter/material.dart';
 import 'checkout.dart';
@@ -23,7 +22,6 @@ class _DetailProductsState extends State<DetailProducts> {
   void initState() {
     super.initState();
 
-    // CEK DATA PRODUK YANG DITERIMA
     debugPrint('========== DATA DETAIL PRODUK ==========');
     debugPrint('${widget.product}');
     debugPrint('sellerId: ${widget.product['sellerId']}');
@@ -81,6 +79,47 @@ class _DetailProductsState extends State<DetailProducts> {
     );
   }
 
+  void _showFullImage(String imageUrl) {
+    if (imageUrl.isEmpty) return;
+    showDialog(
+      context: context,
+      builder: (context) => Dialog(
+        backgroundColor: Colors.transparent,
+        insetPadding: EdgeInsets.zero,
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: GestureDetector(
+                onTap: () => Navigator.pop(context),
+                child: Container(
+                  color: Colors.black.withOpacity(0.9),
+                  child: InteractiveViewer(
+                    minScale: 1.0,
+                    maxScale: 4.0,
+                    child: Image.network(
+                      imageUrl,
+                      fit: BoxFit.contain,
+                      width: double.infinity,
+                      height: double.infinity,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            Positioned(
+              top: MediaQuery.of(context).padding.top + 20,
+              right: 20,
+              child: IconButton(
+                icon: const Icon(Icons.close, color: Colors.white, size: 30),
+                onPressed: () => Navigator.pop(context),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final product = widget.product;
@@ -120,7 +159,16 @@ class _DetailProductsState extends State<DetailProducts> {
             itemBuilder: (context, index) {
               final url = _images[index];
               return url.isNotEmpty
-                  ? Image.network(url, fit: BoxFit.cover)
+                  ? GestureDetector(
+                      onTap: () => _showFullImage(url),
+                      child: Image.network(
+                        url,
+                        fit: BoxFit.cover,
+                        alignment: Alignment.topCenter,
+                        width: double.infinity,
+                        height: double.infinity,
+                      ),
+                    )
                   : const Center(
                       child: Icon(
                         Icons.image_not_supported,
@@ -388,8 +436,7 @@ class _DetailProductsState extends State<DetailProducts> {
                 }
               : null,
           style: ElevatedButton.styleFrom(
-            backgroundColor:
-                available ? cocoaRose : Colors.grey.shade400,
+            backgroundColor: available ? cocoaRose : Colors.grey.shade400,
             disabledBackgroundColor: Colors.grey.shade400,
             foregroundColor: Colors.white,
             shape: RoundedRectangleBorder(

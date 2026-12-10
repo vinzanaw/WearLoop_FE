@@ -89,8 +89,7 @@ class _HomePageState extends State<HomePage> {
 
     if (category is String) return category;
 
-    return product['categoryName']?.toString() ??
-        'Uncategorized';
+    return product['categoryName']?.toString() ?? 'Uncategorized';
   }
 
   String _getSellerName(dynamic product) {
@@ -101,13 +100,11 @@ class _HomePageState extends State<HomePage> {
   }
 
   String _formatRupiah(dynamic price) {
-    final number =
-        double.tryParse(price.toString()) ?? 0.0;
+    final number = double.tryParse(price.toString()) ?? 0.0;
 
-    final String numberString =
-        number == number.roundToDouble()
-            ? number.toInt().toString()
-            : number.toString();
+    final String numberString = number == number.roundToDouble()
+        ? number.toInt().toString()
+        : number.toString();
 
     return 'Rp ${numberString.replaceAllMapped(
       RegExp(r'(\d)(?=(\d{3})+(?!\d))'),
@@ -132,7 +129,7 @@ class _HomePageState extends State<HomePage> {
         });
       }
     }
-    _fetchData(); 
+    _fetchData();
   }
 
   @override
@@ -178,8 +175,7 @@ class _HomePageState extends State<HomePage> {
   }
 
   Widget _buildHeader() {
-    final imageUrl =
-        userData?['imageUrl']?.toString() ?? '';
+    final imageUrl = userData?['imageUrl']?.toString() ?? '';
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 20, 20, 10),
@@ -228,9 +224,8 @@ class _HomePageState extends State<HomePage> {
               child: CircleAvatar(
                 radius: 20,
                 backgroundColor: creamyOat,
-                backgroundImage: imageUrl.isNotEmpty
-                    ? NetworkImage(imageUrl)
-                    : null,
+                backgroundImage:
+                    imageUrl.isNotEmpty ? NetworkImage(imageUrl) : null,
                 child: imageUrl.isEmpty
                     ? const Icon(
                         Icons.person_outline,
@@ -290,8 +285,7 @@ class _HomePageState extends State<HomePage> {
                   )
                 : null,
             border: InputBorder.none,
-            contentPadding:
-                const EdgeInsets.symmetric(vertical: 15),
+            contentPadding: const EdgeInsets.symmetric(vertical: 15),
           ),
         ),
       ),
@@ -376,25 +370,21 @@ class _HomePageState extends State<HomePage> {
       ...categories.map((c) => c['name'].toString()),
     ];
 
-    final currentCategory =
-        categoryNames.contains(selectedCategory)
-            ? selectedCategory!
-            : 'All';
+    final currentCategory = categoryNames.contains(selectedCategory)
+        ? selectedCategory!
+        : 'All';
 
     final displayedProducts = allProducts.where((p) {
-      // 1. Sembunyikan produk yang habis
       final stock = int.tryParse(p['stock']?.toString() ?? '0') ?? 0;
-      final isTersedia = p['status']?.toString().toLowerCase() == 'tersedia' && stock > 0;
-      
-      // 2. Cek Kategori
-      final matchesCategory =
-          currentCategory == 'All' ||
-              _getCategoryName(p) == currentCategory;
+      final isTersedia =
+          p['status']?.toString().toLowerCase() == 'tersedia' && stock > 0;
 
-      // 3. Cek Search (Nama Produk ATAU Nama Penjual)
+      final matchesCategory = currentCategory == 'All' ||
+          _getCategoryName(p) == currentCategory;
+
       final productName = p['name']?.toString().toLowerCase() ?? '';
       final sellerName = _getSellerName(p).toLowerCase();
-      
+
       final matchesSearch = searchQuery.isEmpty ||
           productName.contains(searchQuery) ||
           sellerName.contains(searchQuery);
@@ -435,15 +425,13 @@ class _HomePageState extends State<HomePage> {
                   gridDelegate:
                       const SliverGridDelegateWithFixedCrossAxisCount(
                     crossAxisCount: 2,
-                    childAspectRatio: 0.56, 
+                    childAspectRatio: 0.56,
                     crossAxisSpacing: 15,
                     mainAxisSpacing: 15,
                   ),
                   itemCount: displayedProducts.length,
                   itemBuilder: (context, index) =>
-                      _buildProductCard(
-                    displayedProducts[index],
-                  ),
+                      _buildProductCard(displayedProducts[index]),
                 ),
         ],
       ),
@@ -523,7 +511,9 @@ class _HomePageState extends State<HomePage> {
                 child: Image.network(
                   product['imageUrl'] ?? '',
                   width: double.infinity,
-                  fit: BoxFit.contain,
+                  height: double.infinity,
+                  fit: BoxFit.cover,
+                  alignment: Alignment.topCenter,
                   errorBuilder: (_, __, ___) {
                     return Container(
                       color: winterMist,
@@ -546,7 +536,6 @@ class _HomePageState extends State<HomePage> {
   }
 
   Widget _buildCardDetails(dynamic product) {
-    // Memakai fungsi bantuan _getSellerName yang sudah dibuat di atas
     final sellerName = _getSellerName(product);
 
     return Column(
@@ -594,8 +583,6 @@ class _HomePageState extends State<HomePage> {
           ),
         ),
         const SizedBox(height: 4),
-        
-        // NAMA PENJUAL
         Row(
           children: [
             const Icon(Icons.storefront, size: 10, color: silverveil),
@@ -614,7 +601,6 @@ class _HomePageState extends State<HomePage> {
             ),
           ],
         ),
-
         const SizedBox(height: 5),
         Text(
           _formatRupiah(product['price']),
@@ -696,7 +682,7 @@ class _HomePageState extends State<HomePage> {
               setState(() => selectedIndex = index);
 
               if (index == 0) {
-                _fetchData(); 
+                _fetchData();
                 _fetchProfile();
               }
             },

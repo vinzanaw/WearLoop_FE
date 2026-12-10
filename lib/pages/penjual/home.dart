@@ -74,7 +74,6 @@ class _HomePenjualState extends State<HomePenjual> {
       });
 
       _fetchProfilePicture();
-
     } catch (e) {
       if (!mounted) return;
       setState(() => isLoading = false);
@@ -87,7 +86,10 @@ class _HomePenjualState extends State<HomePenjual> {
   Future<void> _fetchProfilePicture() async {
     try {
       final response = await ApiServices.get('/user/profile');
-      if (mounted && response != null && response is Map && response['success'] == true) {
+      if (mounted &&
+          response != null &&
+          response is Map &&
+          response['success'] == true) {
         final img = response['data']['imageUrl']?.toString();
         if (img != null && img.isNotEmpty) {
           setState(() => profileImageUrl = img);
@@ -153,7 +155,6 @@ class _HomePenjualState extends State<HomePenjual> {
     )}';
   }
 
-  // --- INI BAGIAN YANG DIPERBAIKI ---
   List<dynamic> get filteredProducts {
     final categoryNames = [
       'All',
@@ -165,12 +166,12 @@ class _HomePenjualState extends State<HomePenjual> {
         : 'All';
 
     return allProducts.where((product) {
-      final status = product['status']?.toString().toLowerCase() ?? 'tersedia';
+      final status =
+          product['status']?.toString().toLowerCase() ?? 'tersedia';
       final stock = int.tryParse(product['stock']?.toString() ?? '0') ?? 0;
-      
-      // CUMA TAMPILIN YANG TERSEDIA & STOK > 0
+
       final isTersedia = status == 'tersedia' && stock > 0;
-      
+
       final name = product['name']?.toString().toLowerCase() ?? '';
       final category = getCategoryName(product).toLowerCase();
       final seller = getSellerName(product).toLowerCase();
@@ -286,9 +287,10 @@ class _HomePenjualState extends State<HomePenjual> {
               child: CircleAvatar(
                 radius: 19,
                 backgroundColor: winterMist,
-                backgroundImage: profileImageUrl != null && profileImageUrl!.isNotEmpty
-                    ? NetworkImage(profileImageUrl!)
-                    : null,
+                backgroundImage:
+                    profileImageUrl != null && profileImageUrl!.isNotEmpty
+                        ? NetworkImage(profileImageUrl!)
+                        : null,
                 child: profileImageUrl == null || profileImageUrl!.isEmpty
                     ? const Icon(Icons.person_outline, color: cocoaRose)
                     : null,
@@ -450,9 +452,10 @@ class _HomePenjualState extends State<HomePenjual> {
               : GridView.builder(
                   shrinkWrap: true,
                   physics: const NeverScrollableScrollPhysics(),
-                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                  gridDelegate:
+                      const SliverGridDelegateWithFixedCrossAxisCount(
                     crossAxisCount: 2,
-                    childAspectRatio: 0.56, 
+                    childAspectRatio: 0.56,
                     crossAxisSpacing: 15,
                     mainAxisSpacing: 15,
                   ),
@@ -521,12 +524,15 @@ class _HomePenjualState extends State<HomePenjual> {
           children: [
             Expanded(
               child: ClipRRect(
-                borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
+                borderRadius:
+                    const BorderRadius.vertical(top: Radius.circular(16)),
                 child: image.isNotEmpty
                     ? Image.network(
                         image,
                         width: double.infinity,
-                        fit: BoxFit.contain,
+                        height: double.infinity,
+                        fit: BoxFit.cover,
+                        alignment: Alignment.topCenter,
                         errorBuilder: (_, __, ___) {
                           return Container(
                             color: winterMist,
@@ -546,7 +552,8 @@ class _HomePenjualState extends State<HomePenjual> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
                     decoration: BoxDecoration(
                       color: winterMist,
                       borderRadius: BorderRadius.circular(8),

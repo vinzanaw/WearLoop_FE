@@ -18,7 +18,9 @@ class _TokoPageState extends State<TokoPage> {
 
   List<dynamic> products = [];
   bool isLoading = true;
+
   int totalOrders = 0;
+  double totalRevenue = 0.0;
 
   @override
   void initState() {
@@ -71,15 +73,37 @@ class _TokoPageState extends State<TokoPage> {
 
   Future<void> _loadOrders() async {
     try {
-      final response = await ApiServices.get('/orders/seller'); 
-      
+      final response = await ApiServices.get('/orders/seller');
+
       if (!mounted) return;
 
       if (response != null && response is Map && response['success'] == true) {
         final data = response['data'];
         if (data is List) {
+          int activeCount = 0;
+          double revenue = 0.0;
+
+          for (var order in data) {
+            final status =
+                order['status']?.toString().trim().toLowerCase() ?? '';
+
+            if (status == 'menunggu' ||
+                status == 'diproses' ||
+                status == 'dikirim') {
+              activeCount++;
+            }
+
+            if (status == 'selesai') {
+              final price =
+                  double.tryParse(order['totalPrice']?.toString() ?? '0') ??
+                      0.0;
+              revenue += price;
+            }
+          }
+
           setState(() {
-            totalOrders = data.length; 
+            totalOrders = activeCount;
+            totalRevenue = revenue;
           });
         }
       }
@@ -97,7 +121,7 @@ class _TokoPageState extends State<TokoPage> {
     );
 
     if (!mounted) return;
-    
+
     if (result == true) {
       await _loadDashboardData();
     }
@@ -119,8 +143,8 @@ class _TokoPageState extends State<TokoPage> {
 
   String formatRupiah(dynamic price) {
     final number = double.tryParse(price.toString()) ?? 0.0;
-    final String numberString = number == number.roundToDouble() 
-        ? number.toInt().toString() 
+    final String numberString = number == number.roundToDouble()
+        ? number.toInt().toString()
         : number.toString();
 
     return 'Rp ${numberString.replaceAllMapped(
@@ -165,7 +189,10 @@ class _TokoPageState extends State<TokoPage> {
                             ),
                           ),
                           Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 6,
+                            ),
                             decoration: BoxDecoration(
                               color: winterMist,
                               borderRadius: BorderRadius.circular(8),
@@ -181,7 +208,7 @@ class _TokoPageState extends State<TokoPage> {
                           ),
                         ],
                       ),
-                      const SizedBox(height: 16), 
+                      const SizedBox(height: 16),
                       const Text(
                         'Manage your products and monitor your orders here.',
                         style: TextStyle(
@@ -197,24 +224,36 @@ class _TokoPageState extends State<TokoPage> {
               SliverToBoxAdapter(
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(20, 12, 20, 22),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: _buildSummaryCard(
-                          icon: Icons.inventory_2_outlined,
-                          title: 'Total Products',
-                          value: '${products.length} Products',
+                  child: IntrinsicHeight(
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Expanded(
+                          child: _buildSummaryCard(
+                            icon: Icons.inventory_2_outlined,
+                            title: 'Products',
+                            value: '${products.length}',
+                          ),
                         ),
-                      ),
-                      const SizedBox(width: 15),
-                      Expanded(
-                        child: _buildSummaryCard(
-                          icon: Icons.shopping_bag_outlined,
-                          title: 'Total Orders',
-                          value: '$totalOrders Orders', 
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: _buildSummaryCard(
+                            icon: Icons.shopping_bag_outlined,
+                            title: 'Active Orders',
+                            value: '$totalOrders',
+                          ),
                         ),
-                      ),
-                    ],
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: _buildSummaryCard(
+                            icon: Icons.account_balance_wallet_outlined,
+                            title: 'Revenue',
+                            value: formatRupiah(totalRevenue),
+                            isRevenue: true,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -301,11 +340,12 @@ class _TokoPageState extends State<TokoPage> {
                       },
                       childCount: products.length,
                     ),
-                    gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                    gridDelegate:
+                        const SliverGridDelegateWithFixedCrossAxisCount(
                       crossAxisCount: 2,
                       crossAxisSpacing: 13,
                       mainAxisSpacing: 15,
-                      childAspectRatio: 0.58, 
+                      childAspectRatio: 0.58,
                     ),
                   ),
                 ),
@@ -320,27 +360,28 @@ class _TokoPageState extends State<TokoPage> {
     required IconData icon,
     required String title,
     required String value,
+    bool isRevenue = false,
   }) {
     return Container(
-      padding: const EdgeInsets.all(15),
+      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: winterMist,
+        color: isRevenue ? creamyOat : winterMist,
         borderRadius: BorderRadius.circular(18),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Container(
-            width: 45,
-            height: 45,
+            width: 38,
+            height: 38,
             decoration: BoxDecoration(
               color: Colors.white,
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(10),
             ),
             child: Icon(
               icon,
               color: cocoaRose,
-              size: 24,
+              size: 20,
             ),
           ),
           const SizedBox(height: 12),
@@ -352,12 +393,22 @@ class _TokoPageState extends State<TokoPage> {
             ),
           ),
           const SizedBox(height: 4),
-          Text(
-            value,
-            style: const TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.bold,
-              color: cocoaRose,
+          Expanded(
+            child: Align(
+              alignment: Alignment.bottomLeft,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  value,
+                  maxLines: 1,
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.bold,
+                    color: cocoaRose,
+                  ),
+                ),
+              ),
             ),
           ),
         ],
@@ -366,7 +417,6 @@ class _TokoPageState extends State<TokoPage> {
   }
 
   Widget _buildProductCard(Map<dynamic, dynamic> product) {
-    // --- CEK STOK UNTUK PENJUAL ---
     final stock = int.tryParse(product['stock']?.toString() ?? '0') ?? 0;
     final isSoldOut = stock <= 0 || product['status'] == 'Habis';
 
@@ -394,30 +444,42 @@ class _TokoPageState extends State<TokoPage> {
                 children: [
                   SizedBox(
                     width: double.infinity,
-                    child: product['imageUrl'] != null && product['imageUrl'].toString().isNotEmpty
+                    child: product['imageUrl'] != null &&
+                            product['imageUrl'].toString().isNotEmpty
                         ? Image.network(
                             product['imageUrl'].toString(),
                             fit: BoxFit.cover,
-                            // Redupkan gambar kalau sold out
-                            color: isSoldOut ? Colors.black.withOpacity(0.4) : null,
-                            colorBlendMode: isSoldOut ? BlendMode.darken : null,
+                            color: isSoldOut
+                                ? Colors.black.withOpacity(0.4)
+                                : null,
+                            colorBlendMode:
+                                isSoldOut ? BlendMode.darken : null,
                             errorBuilder: (_, __, ___) => Container(
                               color: winterMist,
-                              child: const Icon(Icons.image_not_supported, color: silverveil, size: 35),
+                              child: const Icon(
+                                Icons.image_not_supported,
+                                color: silverveil,
+                                size: 35,
+                              ),
                             ),
                           )
                         : Container(
                             color: winterMist,
-                            child: const Icon(Icons.image_outlined, color: silverveil, size: 35),
+                            child: const Icon(
+                              Icons.image_outlined,
+                              color: silverveil,
+                              size: 35,
+                            ),
                           ),
                   ),
-                  
-                  // --- BADGE SOLD OUT ---
                   if (isSoldOut)
                     Positioned.fill(
                       child: Center(
                         child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 6,
+                          ),
                           decoration: BoxDecoration(
                             color: Colors.black.withOpacity(0.7),
                             borderRadius: BorderRadius.circular(8),
@@ -434,12 +496,14 @@ class _TokoPageState extends State<TokoPage> {
                         ),
                       ),
                     ),
-
                   Positioned(
                     top: 9,
                     right: 9,
                     child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 9,
+                        vertical: 5,
+                      ),
                       decoration: BoxDecoration(
                         color: creamyOat,
                         borderRadius: BorderRadius.circular(8),
@@ -457,7 +521,6 @@ class _TokoPageState extends State<TokoPage> {
                 ],
               ),
             ),
-            
             Padding(
               padding: const EdgeInsets.all(11),
               child: Column(
@@ -475,7 +538,8 @@ class _TokoPageState extends State<TokoPage> {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    product['description']?.toString() ?? 'No description available',
+                    product['description']?.toString() ??
+                        'No description available',
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(

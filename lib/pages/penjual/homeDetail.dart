@@ -16,8 +16,7 @@ class DetailProductsHomePenjual extends StatefulWidget {
       _DetailProductsHomePenjualState();
 }
 
-class _DetailProductsHomePenjualState
-    extends State<DetailProductsHomePenjual> {
+class _DetailProductsHomePenjualState extends State<DetailProductsHomePenjual> {
   final Color cocoaRose = const Color(0xFF684F48);
 
   int _currentImageIndex = 0;
@@ -77,6 +76,47 @@ class _DetailProductsHomePenjualState
     );
   }
 
+  void _showFullImage(String imageUrl) {
+    if (imageUrl.isEmpty) return;
+    showDialog(
+      context: context,
+      builder: (context) => Dialog(
+        backgroundColor: Colors.transparent,
+        insetPadding: EdgeInsets.zero,
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: GestureDetector(
+                onTap: () => Navigator.pop(context),
+                child: Container(
+                  color: Colors.black.withOpacity(0.9),
+                  child: InteractiveViewer(
+                    minScale: 1.0,
+                    maxScale: 4.0,
+                    child: Image.network(
+                      imageUrl,
+                      fit: BoxFit.contain,
+                      width: double.infinity,
+                      height: double.infinity,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            Positioned(
+              top: MediaQuery.of(context).padding.top + 20,
+              right: 20,
+              child: IconButton(
+                icon: const Icon(Icons.close, color: Colors.white, size: 30),
+                onPressed: () => Navigator.pop(context),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final product = widget.product;
@@ -98,7 +138,7 @@ class _DetailProductsHomePenjualState
           ],
         ),
       ),
-      bottomNavigationBar: _buildBottomBar(), // Panggil tanpa parameter available
+      bottomNavigationBar: _buildBottomBar(),
     );
   }
 
@@ -118,19 +158,24 @@ class _DetailProductsHomePenjualState
               final url = _images[index];
 
               return url.isNotEmpty
-                  ? Image.network(
-                      url,
-                      fit: BoxFit.cover,
-                      width: double.infinity,
-                      errorBuilder: (context, error, stackTrace) {
-                        return const Center(
-                          child: Icon(
-                            Icons.image_not_supported,
-                            size: 50,
-                            color: Colors.grey,
-                          ),
-                        );
-                      },
+                  ? GestureDetector(
+                      onTap: () => _showFullImage(url),
+                      child: Image.network(
+                        url,
+                        fit: BoxFit.cover,
+                        alignment: Alignment.topCenter,
+                        width: double.infinity,
+                        height: double.infinity,
+                        errorBuilder: (context, error, stackTrace) {
+                          return const Center(
+                            child: Icon(
+                              Icons.image_not_supported,
+                              size: 50,
+                              color: Colors.grey,
+                            ),
+                          );
+                        },
+                      ),
                     )
                   : const Center(
                       child: Icon(
@@ -199,7 +244,6 @@ class _DetailProductsHomePenjualState
     bool available,
     double originalPrice,
   ) {
-    // Ambil stok asli dari database
     final stock = product['stock']?.toString() ?? '0';
 
     return Container(
@@ -280,8 +324,7 @@ class _DetailProductsHomePenjualState
             style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
           ),
           const SizedBox(height: 10),
-          // Pake variabel stock yang dinamis
-          _buildInfoRow('Stock', '$stock item'), 
+          _buildInfoRow('Stock', '$stock item'),
           const SizedBox(height: 6),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -339,9 +382,7 @@ class _DetailProductsHomePenjualState
         : product['seller']?.toString() ?? 'Seller';
 
     final sellerImage = product['sellerImage']?.toString() ??
-        (sellerData is Map
-            ? sellerData['imageUrl']?.toString() ?? ''
-            : '');
+        (sellerData is Map ? sellerData['imageUrl']?.toString() ?? '' : '');
 
     return InkWell(
       onTap: _openSellerStore,
@@ -388,7 +429,6 @@ class _DetailProductsHomePenjualState
     );
   }
 
-  // --- BAGIAN INI YANG DIPERBAIKI ---
   Widget _buildBottomBar() {
     return Container(
       padding: const EdgeInsets.fromLTRB(20, 14, 20, 20),
@@ -405,10 +445,10 @@ class _DetailProductsHomePenjualState
       child: SizedBox(
         height: 52,
         child: ElevatedButton(
-          onPressed: null, // Tombol SELALU MATI karena ini POV Penjual
+          onPressed: null,
           style: ElevatedButton.styleFrom(
             backgroundColor: cocoaRose,
-            disabledBackgroundColor: Colors.grey.shade300, // Warna abu-abu saat mati
+            disabledBackgroundColor: Colors.grey.shade300,
             foregroundColor: Colors.white,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(15),
@@ -416,9 +456,7 @@ class _DetailProductsHomePenjualState
             elevation: 0,
           ),
           child: Text(
-            widget.isOwnProduct
-                ? 'Your Product'
-                : 'View Only (Seller Mode)', // Penjual gabisa checkout
+            widget.isOwnProduct ? 'Your Product' : 'View Only (Seller Mode)',
             style: const TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.bold,
